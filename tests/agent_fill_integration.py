@@ -26,7 +26,8 @@ class AgentFillIntegration(unittest.TestCase):
         self.temp = self.enterContext(TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA": self.temp}))
         vault = self.vault = server.Vault(Path(self.temp), desktop=True)
-        self.owner = vault.open({"password": "054619", "bootstrap": vault.bootstrap}, True, server.digest("7" * 64))
+        self.pin = "054619"
+        self.owner = vault.open({"password": self.pin, "bootstrap": vault.bootstrap}, True, server.digest("7" * 64))
         self.secret = secrets.token_hex(30)
         self.item = vault.save({"kind": "api", "name": "压测服务", "secret": self.secret})
         vault.items[self.item["id"]] = self.item
@@ -112,9 +113,11 @@ class AgentFillIntegration(unittest.TestCase):
         self.assertEqual(set(data), expected)
         return data
 
-    def host(self, action, ticket, **body):
-        self.write.write(b"quick " + base64.b64encode(json.dumps({"action": action, "ticket": ticket,
-                                                                   **body}).encode()) + b"\n")
+    def host(self, action, ticket=None, **body):
+        if ticket is not None:
+            body["ticket"] = ticket
+        packet = json.dumps({"action": action, **body}).encode()
+        self.write.write(b"quick " + base64.b64encode(packet) + b"\n")
         tag, packet = self.events.get(timeout=5).split(b" ", 1)
         self.assertEqual(tag, b"quick")
         return json.loads(base64.b64decode(packet))
@@ -253,7 +256,7 @@ class AgentFillIntegration(unittest.TestCase):
             self.assertEqual(self.call("use_credential", {"name": self.item["name"], "operation": "read models",
                                                          "arguments": {}}), {"id": "mock-result"})
         restored = server.Vault(self.vault.path.parent, desktop=True)
-        restored.open({"password": "054619"}, False, server.digest("6" * 64))
+        restored.open({"password": self.pin}, False, server.digest("6" * 64))
         self.assertEqual(restored.items[self.item["id"]]["approval"], policy["approval"])
         self.assertEqual([r["operation"] for r in self.policy("request")["routes"]], ["owner check"])
         self.assertEqual(self.propose("read models"), "pending")
@@ -308,6 +311,78 @@ class AgentFillIntegration(unittest.TestCase):
         self.policy("request")
         self.assertEqual(self.events.get(timeout=5), b"fill-withdraw " + packet["ticket"].encode())
         self.assertIn("error", self.host("agent-fill-take", packet["ticket"], destination="https://api.example.com"))
+
+    def quick_choice(self, item_id):
+        menu = self.host("fill-menu")
+        self.assertNotIn(self.secret, json.dumps(menu))
+        return menu["ticket"], next(row for row in menu["items"] if row["id"] == item_id)
+
+    def quick_field(self, item_id, label, target):
+        ticket, choice = self.quick_choice(item_id)
+        return self.host("fill-one", ticket, id=item_id, revision=choice["revision"],
+                         label=label, rememberField=target)
+
+    def test_field_memory_requires_confirmation_and_persists_only_selected_label(self):
+        target = "web:" + server.digest("https://app.example")
+        item = self.approval("save", {"kind": "access_key", "name": "临时云密钥", "account": "fixture-id",
+                                      "secret": self.secret, "sessionToken": secrets.token_hex(16)})["item"]
+        item_id = item["id"]
+        result = self.quick_field(item_id, "Secret Access Key", target)
+        self.assertEqual(result["value"], self.secret)
+        self.assertEqual(self.vault.items[item_id].get("fieldTargets", []), [])
+        self.assertEqual(self.host("remember-login", receipt=result["receipt"]), {})
+        self.assertIn("error", self.host("remember-login", receipt=result["receipt"]))
+
+        _, choice = self.quick_choice(item_id)
+        self.assertIn("Session Token", choice["labels"])
+        expected = [target + "|Secret Access Key"]
+        self.assertEqual(choice["fieldTargets"], expected)
+        self.assertEqual(choice["targets"], [])
+        restored = server.Vault(self.vault.path.parent, desktop=True)
+        restored.open({"password": self.pin}, False, server.digest("6" * 64))
+        self.assertEqual(restored.items[item_id]["fieldTargets"], expected)
+
+    def test_new_menu_discards_unconfirmed_field_receipt(self):
+        item_id = self.item["id"]
+        result = self.quick_field(item_id, "API Key", "app:" + server.digest("fixture"))
+        _, choice = self.quick_choice(item_id)
+        self.assertEqual(choice["fieldTargets"], [])
+        self.assertIn("error", self.host("remember-login", receipt=result["receipt"]))
+        _, choice = self.quick_choice(item_id)
+        self.assertEqual(choice["fieldTargets"], [])
+
+    def test_rotation_clears_field_memory_and_invalidates_pending_receipt(self):
+        item_id = self.item["id"]
+        target = "app:" + server.digest("fixture")
+        first = self.quick_field(item_id, "API Key", target)
+        self.assertEqual(self.host("remember-login", receipt=first["receipt"]), {})
+        _, choice = self.quick_choice(item_id)
+        self.assertEqual(choice["fieldTargets"], [target + "|API Key"])
+        pending = self.quick_field(item_id, "API Key", "web:" + server.digest("https://app.example"))
+        self.approval("save", {"id": item_id, "name": self.item["name"], "kind": "api",
+                               "secret": secrets.token_hex(30)})
+        self.assertIn("error", self.host("remember-login", receipt=pending["receipt"]))
+        _, choice = self.quick_choice(item_id)
+        self.assertEqual(choice["fieldTargets"], [])
+
+    def test_field_memory_does_not_grant_mcp_approval(self):
+        origin = "https://api.example.com"
+        target = "web:" + server.digest(origin)
+        before = self.call("list_credentials", {})
+        self.assertIn(self.item["name"], [entry["name"] for entry in before])
+        result = self.quick_field(self.item["id"], "API Key", target)
+        self.assertEqual(self.host("remember-login", receipt=result["receipt"]), {})
+        _, choice = self.quick_choice(self.item["id"])
+        self.assertEqual(choice["fieldTargets"], [target + "|API Key"])
+        self.assertEqual(choice["origins"], [])
+        self.assertEqual(self.call("list_credentials", {}), before)
+        self.assertEqual(self.propose("list models"), "pending")
+        request = self.request(target=origin)
+        self.assertEqual(request["state"], "pending")
+        self.assertNotIn("ticket", request)
+        notice = self.notice(automatic=False)
+        self.assertEqual(notice["destination"], origin)
+        self.finish(notice["ticket"], "cancelled")
 
     def test_manual_paste_result(self):
         request = self.request()
