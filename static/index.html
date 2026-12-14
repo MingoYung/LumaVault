@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f2f1f8">
+  <meta name="referrer" content="no-referrer">
+  <title>Luma Vault · 我的保险库</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/dialogs.css">
+  <link rel="stylesheet" href="/organizer.css">
+  <link rel="stylesheet" href="/ark-catalog.css">
+  <link rel="stylesheet" href="/input-words.css">
+  <script src="/icons.js" defer></script>
+  <script src="/ark-catalog.js" defer></script>
+  <script src="/organizer.js" defer></script>
+  <script src="/actions.js" defer></script>
+  <script src="/input-words.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a href="#workspace" class="skip">跳到凭据列表</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#vault" aria-label="Luma Vault 首页"><img src="/mark.svg" alt="" width="42" height="42"><span>Luma <b>Vault</b></span></a>
+      <div class="nav-wrap">
+        <div class="nav-label">工作空间</div>
+        <nav aria-label="工作空间">
+          <button data-page="vault" class="side-link active"><i data-i="vault"></i><span>我的保险库</span></button>
+          <button data-page="stars" class="side-link"><i data-i="star"></i><span>星标收藏</span><span class="nav-count" id="favorite-count"></span></button>
+          <button data-page="ai" class="side-link"><i data-i="bot"></i><span>AI 连接</span></button>
+          <button data-page="input" class="side-link" id="input-nav" hidden><i data-i="layers"></i><span>输入词库</span></button>
+          <button id="security-settings" class="side-link" aria-label="安全设置" aria-haspopup="dialog"><i data-i="shield"></i><span>安全设置</span></button>
+        </nav>
+      </div>
+      <div class="side-foot">
+        <div class="device"><span class="device-glyph"><i data-i="laptop"></i></span><div><strong>本机空间</strong><small>本地运行</small></div><span class="online-dot" aria-label="本地"></span></div>
+      </div>
+    </aside>
+    <div class="surface">
+      <header class="topbar"><div class="crumb"><i data-i="panels"></i><span>工作空间</span><span class="slash">/</span><strong id="crumb-page">我的保险库</strong></div>
+        <div class="top-tools"><label class="search"><i data-i="search"></i><input type="search" id="search" placeholder="按名称搜索" aria-label="按名称搜索"><kbd>/</kbd></label><button id="owner-control" class="icon-button owner" aria-label="保险库状态"><i data-i="shield"></i></button></div>
+      </header>
+      <main id="workspace" tabindex="-1">
+        <div class="page-title"><div><h1 id="page-heading">我的保险库</h1><p id="page-intro">保存密钥和账号密码，按名称查找。</p></div>
+          <button class="primary add" id="add"><i data-i="plus"></i><span>添加凭据</span></button>
+        </div>
+        <aside id="request-alert" class="request-alert" aria-label="AI 有新的使用申请" hidden><i data-i="shield"></i><span id="alert-text" role="status"></span><button id="review-requests">查看申请</button></aside>
+        <section class="overview" aria-label="保险库概览" id="overview">
+          <div class="overview-text"><div class="overview-heading"><i data-i="layers"></i><h2>保险库概览</h2><span class="mode-pill" id="mode-label">正在连接</span></div>
+            <div class="metrics">
+              <div class="metric"><strong id="total-metric">—</strong><span>全部凭据</span></div>
+              <div class="metric"><strong id="key-metric">—</strong><span>API 密钥</span></div>
+              <div class="metric"><strong id="grant-metric">—</strong><span>账户密码</span></div>
+              <div class="metric"><strong id="other-metric">—</strong><span>其他凭据</span></div>
+            </div>
+          </div>
+        </section>
+        <section id="ai-connection" class="connection-note" aria-labelledby="connection-status" hidden>
+          <div class="connection-state"><span class="connection-mark"><i data-i="bot"></i></span><div><h2 id="connection-status"></h2><p id="connection-description"></p></div></div>
+          <div id="connection-example" class="connection-example" hidden><div><h3>在 AI 聊天里试试</h3><p id="example-prompt"></p></div><button type="button" id="copy-example">复制示例</button></div>
+          <button type="button" id="connection-new" hidden>添加凭据</button>
+        </section>
+        <section class="background-control" id="background-control" hidden aria-labelledby="background-label">
+          <div><h2 id="background-label">后台供 AI 使用</h2><p id="background-hint">开启后，点 × 会把程序收到右下角托盘，AI 可以继续执行你允许过的操作。</p></div>
+          <button id="background-toggle" type="button" class="vd-switch" role="switch" aria-checked="false" aria-labelledby="background-label" aria-describedby="background-hint"><span></span></button>
+        </section>
+        <section id="operations" class="catalog" aria-label="AI 操作" hidden></section>
+        <div class="connection-links"><button type="button" class="organizer-settings-button" id="other-clients" hidden>接入其他 AI 工具</button><button type="button" class="organizer-settings-button" id="organizer-settings" hidden>平台识别设置</button></div>
+        <section class="catalog" id="catalog" aria-labelledby="list-title">
+          <div class="list-heading"><div><h2 id="list-title">凭据列表</h2><span id="list-count" class="count"></span></div>
+            <div class="filter-line"><div class="segments" aria-label="凭据类型">
+              <button data-kind="all" class="chosen" aria-pressed="true">全部</button>
+              <button data-kind="api" aria-pressed="false">API 密钥</button>
+              <button data-kind="password" aria-pressed="false">账户密码</button>
+              <button data-kind="other" aria-pressed="false">其他</button>
+            </div><button id="sort" class="sort-btn" aria-label="排序" title="切换排序"><i data-i="sort"></i><span id="sort-caption">最近更新</span></button></div>
+          </div>
+          <div class="tablebox"><div class="table-head row-grid" aria-hidden="true"><span>凭据名称</span><span>类型</span><span>使用方式</span><span>更新日期</span><span></span></div><div id="rows"></div></div>
+        </section>
+        <section id="input-words" class="input-words" aria-label="输入词库" hidden>
+          <div class="words-link">
+            <span class="words-shortcut"><kbd>/lv</kbd></span>
+            <div><strong>在小狼毫里调出随手填</strong><p>切到「万象拼音 · Luma」，在登录框输入 <kbd>/lv</kbd>，按空格打开 Luma。<kbd>Ctrl + Alt + L</kbd> 可直接呼出。</p></div>
+          </div>
+          <form class="words-group prediction-settings" id="prediction-form" aria-labelledby="prediction-heading">
+            <div class="prediction-heading">
+              <h2 id="prediction-heading">本地输入联想</h2>
+              <label class="words-check" for="prediction-enabled"><input type="checkbox" id="prediction-enabled"> 开启联想</label>
+            </div>
+            <p class="words-detail" id="prediction-help">根据你选过的词联想。光标前最近约 100 个字或英文词在本机匹配，按 <kbd>F8</kbd> 可查看续词或更新候选。</p>
+            <div class="words-editor-fields">
+              <label class="words-field" for="prediction-apps">允许的 Windows 应用<input id="prediction-apps" maxlength="744" placeholder="例如：notepad.exe" spellcheck="false" autocapitalize="none"></label>
+              <label class="words-field" for="prediction-sites">允许的网站<input id="prediction-sites" maxlength="2080" placeholder="例如：https://example.com" spellcheck="false" autocapitalize="none"></label>
+            </div>
+            <div class="prediction-learning">
+              <div>
+                <label class="words-check" for="prediction-organize"><input type="checkbox" id="prediction-organize" aria-describedby="prediction-cloud-help"> 用 DeepSeek 整理常用词</label>
+                <p id="prediction-cloud-help" class="words-detail">后台仅发送已采纳的短词和次数。</p>
+              </div>
+              <button type="button" class="words-row-button" id="prediction-model">设置 DeepSeek</button>
+            </div>
+            <div class="prediction-footer">
+              <span class="words-detail" id="prediction-memory">选词后会逐渐积累联想。</span>
+              <div class="words-actions">
+                <button type="button" class="words-row-button" id="prediction-clear" hidden>清除学习记录</button>
+                <button class="primary" id="prediction-save" type="submit">保存联想设置</button>
+              </div>
+            </div>
+            <p class="words-detail prediction-status" id="prediction-status" role="status"></p>
+          </form>
+          <div class="words-toolbar">
+            <label class="words-field">当前词库 <select id="words-profile"></select></label>
+            <button type="button" class="vd-btn vd-secondary" id="words-new-profile">新建词库</button>
+            <label class="words-field words-mode">词库学习 <select id="words-mode" aria-describedby="words-mode-help">
+              <option value="off">关闭</option><option value="review">本地记录待收录词</option><option value="auto">用 DeepSeek 自动收录</option>
+            </select></label>
+          </div>
+          <p class="words-detail" id="words-mode-help">开启学习后，只统计已选中的短词。自动收录会把反复使用的词和次数发给已配置的 DeepSeek。</p>
+          <form class="words-form words-group" id="words-profile-form" hidden>
+            <label class="words-field" for="words-profile-name">词库名称<input id="words-profile-name" maxlength="20" placeholder="例如：金融、开发" required></label>
+            <div class="words-actions"><button type="button" class="vd-btn vd-secondary" id="words-profile-cancel">取消</button><button class="primary">创建</button></div>
+          </form>
+          <div class="words-status" id="words-status" role="status"></div>
+          <form id="words-form" class="words-group words-editor" hidden>
+            <div class="words-editor-fields">
+              <label class="words-field" for="words-text">词条<input id="words-text" maxlength="72" placeholder="例如：授信额度" required></label>
+              <label class="words-field" for="words-code">输入码<input id="words-code" maxlength="40" placeholder="例如：shouxinedu" spellcheck="false" autocapitalize="none" required></label>
+            </div>
+            <div class="words-editor-footer">
+              <label class="words-check"><input type="checkbox" id="words-pin"> 优先显示</label>
+              <div class="words-actions"><button type="button" class="vd-btn vd-secondary" id="words-cancel">取消</button><button class="primary">保存词条</button></div>
+            </div>
+          </form>
+          <section class="words-list" aria-labelledby="words-heading">
+            <div class="words-heading"><h2 id="words-heading">已收录 <span id="words-count" class="count"></span></h2></div>
+            <div class="words-group" id="words-entries"></div>
+          </section>
+          <section class="words-list" aria-labelledby="words-suggestions-heading" id="words-learning">
+            <div class="words-heading"><h2 id="words-suggestions-heading">待收录</h2><div class="words-actions"><button class="vd-btn vd-secondary" type="button" id="words-refresh">刷新</button><button class="vd-btn vd-secondary" type="button" id="words-review">让 AI 筛选</button></div></div>
+            <div class="words-group" id="words-suggestions"></div>
+          </section>
+        </section>
+        <div class="privacy-note" id="vault-privacy"><i data-i="fingerprint"></i><span>只有你可以查看凭据原文</span></div>
+      </main>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

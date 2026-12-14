@@ -1,0 +1,97 @@
+__include: wanxiang.schema:/
+schema:
+  __include: wanxiang.schema:/schema
+  schema_id: luma_wanxiang
+  name: 万象拼音 · Luma
+  version: "1.6.1"
+  icon: icons/luma-zh.ico
+  ascii_icon: icons/luma-en.ico
+# Weasel reads appearance from the active schema before its global presets.
+style:
+  color_scheme: luma_clear
+  color_scheme_dark: luma_smoke
+  antialias_mode: grayscale
+  font_face: "Noto Sans SC, Microsoft YaHei UI, Segoe UI Emoji"
+  label_font_face: "Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
+  comment_font_face: "Noto Sans SC, Microsoft YaHei UI"
+  font_point: 10
+  label_font_point: 7
+  comment_font_point: 7
+  label_format: "%s"
+  inline_preedit: true
+  preedit_type: composition
+  horizontal: true
+  vertical_auto_reverse: false
+  hover_type: semi_hilite
+  paging_on_scroll: true
+  layout:
+    type: horizontal
+    align_type: center
+    # Reserve room for four common two-character candidates while the syllable grows.
+    min_width: 210
+    max_width: 342
+    border: 1
+    margin_x: 9
+    margin_y: 6
+    spacing: 6
+    candidate_spacing: 12
+    hilite_spacing: 5
+    hilite_padding_x: 5
+    hilite_padding_y: 3
+    corner_radius: 8
+    hilited_corner_radius: 4
+    shadow_radius: 3
+    shadow_offset_x: 0
+    shadow_offset_y: 2
+preset_color_schemes:
+  luma_clear:
+    name: Luma · 雾白
+    color_format: argb
+    back_color: "0xd2f5f5f5"
+    border_color: "0x39000000"
+    shadow_color: "0x1c000000"
+    text_color: "0xff3a3a3a"
+    hilited_text_color: "0xff252525"
+    hilited_back_color: "0x00000000"
+    candidate_back_color: "0x00000000"
+    candidate_text_color: "0xff202020"
+    label_color: "0xff515151"
+    comment_text_color: "0xff515151"
+    hilited_candidate_back_color: "0xe0dce6ec"
+    hilited_candidate_border_color: "0x00000000"
+    hilited_candidate_text_color: "0xff18242c"
+    hilited_label_color: "0xff174a6b"
+    hilited_comment_text_color: "0xff394754"
+    prevpage_color: "0xff8590a3"
+    nextpage_color: "0xff64728b"
+    hilited_mark_color: "0x00000000"
+  luma_smoke:
+    name: Luma · 炭灰
+    color_format: argb
+    back_color: "0xce262626"
+    border_color: "0x38ffffff"
+    shadow_color: "0x29000000"
+    text_color: "0xffededed"
+    hilited_text_color: "0xfff9f9f9"
+    hilited_back_color: "0x00000000"
+    candidate_back_color: "0x00000000"
+    candidate_text_color: "0xfff4f4f4"
+    label_color: "0xffc9c9c9"
+    comment_text_color: "0xffc9c9c9"
+    hilited_candidate_back_color: "0xe7464b50"
+    hilited_candidate_border_color: "0x00000000"
+    hilited_candidate_text_color: "0xfffafafa"
+    hilited_label_color: "0xffb6e3ff"
+    hilited_comment_text_color: "0xffeceff2"
+    prevpage_color: "0xff68758c"
+    nextpage_color: "0xff53627b"
+    hilited_mark_color: "0x00000000"
+__patch:
+  menu/page_size: 4
+  "engine/processors/@before 0": lua_processor@*luma_input*P
+  "engine/processors/@__LUMA_SELECTOR_INDEX__": lua_processor@*luma_input*S
+  "engine/translators/@before 0": lua_translator@*luma_input*T
+  "engine/filters/+": [lua_filter@*luma_input*F]
+  recognizer/patterns/luma_fill: '^/l(v)?$'
+  recognizer/patterns/luma_predict: '^/a(i)?$'
+  luma_input/directory: __LUMA_INPUT_DIR__

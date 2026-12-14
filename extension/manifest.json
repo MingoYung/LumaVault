@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Luma Vault · 随手填",
+  "version": "1.0.0",
+  "description": "点输入框旁的 Luma 按钮，在本机选择并填写凭据，也可以保存新账号。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgkCAQEAo32JXEKh9aquVkyCzd3h1MevjshakvI30+yeBP30zwCt/YCxGIuMD1QmwWu8KFKjaeR6baidqFkFs7849NfyQNoqAykIqPJfN6ONWGEAPp1l8qdi1bkmHOMI5Z0McxNvaKNo15U9/Qvqs1Zye0EUB/3a5LGqe2hVQnZdn80JDb70ip2MTuZrMUK226la+Bi0ZULrxPI2Bm6KyxO6MmYENnrdSxGIEhwsjN5QIkrVl8ei89RTUv84ZadSeib85mpr8+ATOfTOMhJ8zPaxO3rYUbR8GWBaXlAAYDoEKcyRpiOe/OvNdA/41HA/CBoDYygg7J2MbjsDOPjcJJWFUMqvdQIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "background": {"service_worker": "background.js"},
+  "icons": {"32": "luma32.png", "128": "luma128.png"},
+  "action": {"default_title": "Luma Vault · 随手填", "default_popup": "help.html"},
+  "content_scripts": [{
+    "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+    "js": ["field.js"],
+    "run_at": "document_idle",
+    "all_frames": false
+  }]
+}

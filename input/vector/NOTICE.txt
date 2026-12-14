@@ -1,0 +1,7 @@
+Static multilingual embeddings from Sentence Transformers
+https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1
+Upstream revision: b68f4122911bcffcd6e1f695f2d99cd6788972d8
+Upstream weight SHA-256: 8245ab78ee71dded845a82d2270fcb9e785b29dad0e1619f69d5390c47d9ba00
+Distributed under Apache License 2.0. The tokenizer is unchanged.
+Luma Vault truncates the learned Matryoshka weights to 96 dimensions and
+quantizes each vocabulary row to signed 8-bit values with a float scale.
